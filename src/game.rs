@@ -251,10 +251,15 @@ fn restart_button_rect() -> Option<(f32, f32)> {
     Some((bx, by))
 }
 
-/// 在 `cx` 水平居中绘制一行文字。
+/// 在 `cx` 水平居中绘制一行文字（用 draw_text 返回的真实宽度居中，避免估算误差）。
 fn centered_text(msg: &str, cx: f32, y: f32, font_size: f32, color: Color) {
-    let tw = msg.chars().count() as f32 * font_size * 0.6;
-    draw_text(msg, cx - tw / 2.0, y, font_size, color);
+    if msg.is_empty() {
+        return;
+    }
+    // 先测量真实宽度（draw_text 返回 TextDimensions，含真实像素宽）
+    let dims = draw_text(msg, 0.0, 0.0, font_size, Color::from_rgba(0, 0, 0, 0));
+    let x = cx - dims.width / 2.0;
+    draw_text(msg, x, y, font_size, color);
 }
 
 fn overlay_text(msg: &str) {
