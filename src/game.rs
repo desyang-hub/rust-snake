@@ -14,6 +14,10 @@ pub const COLS: i32 = 20;
 pub const ROWS: i32 = 20;
 pub const CELL: f32 = 24.0;
 
+/// 结算页"重新开始"按钮的尺寸（居中绘制，位置由 [restart_button_rect] 计算）。
+const RESTART_BTN_W: f32 = 200.0;
+const RESTART_BTN_H: f32 = 48.0;
+
 /// 游戏阶段。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
@@ -82,8 +86,17 @@ pub async fn run() {
     loop {
         let dt = get_frame_time();
 
-        // 全局重开
-        if is_key_pressed(KeyCode::R) {
+        // 重开：按 R，或在结算页点击"重新开始"按钮
+        let mut do_restart = is_key_pressed(KeyCode::R);
+        if ui.phase == Phase::GameOver && is_mouse_button_pressed(MouseButton::Left) {
+            let (mx, my) = mouse_position();
+            if let Some((bx, by)) = restart_button_rect() {
+                if mx >= bx && mx <= bx + RESTART_BTN_W && my >= by && my <= by + RESTART_BTN_H {
+                    do_restart = true;
+                }
+            }
+        }
+        if do_restart {
             restart(&mut ui, &mut state, &mut rng);
         }
 
@@ -176,10 +189,63 @@ fn render(ui: &Ui, state: &GameState) {
     match ui.phase {
         Phase::Playing => {}
         Phase::Paused => overlay_text("Paused - press P to resume"),
-        Phase::GameOver => {
-            overlay_text(&format!("Game Over! Score: {}\nPress R to restart", state.score))
-        }
+        Phase::GameOver => draw_game_over(state.score),
     }
+}
+
+/// 结算页：半透明遮罩 + 居中的得分面板 + "重新开始"按钮。
+fn draw_game_over(score: u32) {
+    let sw = screen_width();
+    let sh = screen_height();
+
+    // 半透明遮罩
+    draw_rectangle(0.0, 0.0, sw, sh, Color::from_rgba(0, 0, 0, 170));
+
+    // 居中面板
+    let panel_w = 320.0;
+    let panel_h = 220.0;
+    let px = (sw - panel_w) / 2.0;
+    let py = (sh - panel_h) / 2.0;
+    draw_rectangle(px, py, panel_w, panel_h, Color::from_rgba(40, 44, 54, 255));
+    draw_rectangle_lines(px, py, panel_w, panel_h, 2.0, Color::from_rgba(90, 220, 120, 255));
+
+    // 标题
+    centered_text("Game Over", sw, py + 30.0, 34.0, Color::from_rgba(220, 60, 60, 255));
+
+    // 得分
+    centered_text(&format!("Score: {}", score), sw, py + 80.0, 28.0, WHITE);
+
+    // "重新开始"按钮
+    if let Some((bx, by)) = restart_button_rect() {
+        let (mx, my) = mouse_position();
+        let hover = mx >= bx && mx <= bx + RESTART_BTN_W && my >= by && my <= by + RESTART_BTN_H;
+        let bg = if hover {
+            Color::from_rgba(70, 150, 90, 255)
+        } else {
+            Color::from_rgba(60, 130, 80, 255)
+        };
+        draw_rectangle(bx, by, RESTART_BTN_W, RESTART_BTN_H, bg);
+        draw_rectangle_lines(bx, by, RESTART_BTN_W, RESTART_BTN_H, 2.0, Color::from_rgba(120, 240, 150, 255));
+        centered_text("重新开始 (Restart)", bx + RESTART_BTN_W / 2.0, by + 14.0, 20.0, WHITE);
+    }
+
+    // 底部提示
+    centered_text("按 R 或点击按钮重新开始", sw, py + panel_h - 28.0, 16.0, Color::from_rgba(180, 180, 180, 255));
+}
+
+/// 计算"重新开始"按钮左上角坐标（窗口内居中，位于得分面板下方区域）。
+fn restart_button_rect() -> Option<(f32, f32)> {
+    let sw = screen_width();
+    let sh = screen_height();
+    let bx = (sw - RESTART_BTN_W) / 2.0;
+    let by = (sh + 60.0) / 2.0; // 面板中心偏下
+    Some((bx, by))
+}
+
+/// 在 `cx` 水平居中绘制一行文字。
+fn centered_text(msg: &str, cx: f32, y: f32, font_size: f32, color: Color) {
+    let tw = msg.chars().count() as f32 * font_size * 0.6;
+    draw_text(msg, cx - tw / 2.0, y, font_size, color);
 }
 
 fn overlay_text(msg: &str) {
