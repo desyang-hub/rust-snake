@@ -60,12 +60,10 @@ fn key_dir() -> Option<Dir> {
 
 /// 用 core::tick 推进一步并同步 UI 阶段。
 fn step(ui: &mut Ui, state: &mut GameState, rng: &mut ::rand::rngs::StdRng) {
-    let ev = core::tick(rng, state, COLS, ROWS);
+    core::tick(rng, state, COLS, ROWS);
     if state.over {
         ui.phase = Phase::GameOver;
     }
-    // 吃到食物可在此播放音效等（略）
-    let _ = ev;
 }
 
 /// 重建一局游戏。
