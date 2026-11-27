@@ -1,0 +1,9 @@
+/target
+
+# raylib runtime DLLs downloaded by macroquad at build/run time
+*.dll
+*.dylib
+*.so
+
+# misc
+.DS_Store
