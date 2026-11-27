@@ -83,6 +83,14 @@ pub async fn run() {
     let mut rng = ::rand::rngs::StdRng::seed_from_u64(::rand::random::<u64>());
     let mut state = core::new_game(&mut rng, COLS, ROWS);
 
+    // 加载支持中文的字体（Windows 黑体）。macroquad 默认字体 ProggyClean 只含 ASCII，
+    // 中文会显示为空白。加载失败（非 Windows / 字体缺失）则回退默认字体，
+    // 此时关键文字用英文保证可读。
+    match load_ttf_font("C:\\Windows\\Fonts\\simhei.ttf").await {
+        Ok(font) => set_default_font(font),
+        Err(e) => eprintln!("未能加载中文字体，使用默认字体: {e}"),
+    }
+
     loop {
         let dt = get_frame_time();
 
@@ -226,7 +234,8 @@ fn draw_game_over(score: u32) {
         };
         draw_rectangle(bx, by, RESTART_BTN_W, RESTART_BTN_H, bg);
         draw_rectangle_lines(bx, by, RESTART_BTN_W, RESTART_BTN_H, 2.0, Color::from_rgba(120, 240, 150, 255));
-        centered_text("重新开始 (Restart)", bx + RESTART_BTN_W / 2.0, by + 14.0, 20.0, WHITE);
+        // 按钮文字用英文：即使中文字体加载失败也保证可读
+        centered_text("Restart", bx + RESTART_BTN_W / 2.0, by + 14.0, 22.0, WHITE);
     }
 
     // 底部提示
